@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocuScan — Restorasi &amp; Digitalisasi Dokumen</title>
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.07);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    .status-dot.warn {
+      background: var(--warning);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: #94a3b8;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-success {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #047857;
+      border-color: #047857;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.8125rem;
+    }
+
+    /* Alert Toast / Banner */
+    .alert {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      margin-bottom: 18px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+    }
+
+    .alert.show {
+      display: flex;
+    }
+
+    .alert-error {
+      background: var(--danger-soft);
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .alert-info {
+      background: var(--primary-soft);
+      border-color: #bfdbfe;
+      color: #1e40af;
+    }
+
+    .alert-close {
+      background: none;
+      border: none;
+      font-size: 1.1rem;
+      cursor: pointer;
+      color: inherit;
+      padding: 0 4px;
+    }
+
+    /* Upload Section */
+    .upload-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 36px 24px;
+      box-shadow: var(--shadow-md);
+      text-align: center;
+      max-width: 780px;
+      margin: 28px auto;
+    }
+
+    .dropzone {
+      border: 2px dashed #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 44px 24px;
+      background: var(--surface-subtle);
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      transform: scale(1.005);
+    }
+
+    .dropzone-icon {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 14px;
+      border-radius: 14px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+    }
+
+    .dropzone h2 {
+      margin: 0 0 6px;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .dropzone p {
+      margin: 0 0 18px;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .upload-tips {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      text-align: left;
+    }
+
+    .tip-item {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .tip-item strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+
+    /* Dashboard Workspace */
+    .workspace {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .workspace.active {
+      display: flex;
+    }
+
+    /* Control Bar */
+    .control-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .segmented {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .mode-btn {
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .mode-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Step-by-Step Section (One Unified Dashboard Panel) */
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .section-sub {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 1024px) {
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .step-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .step-box.highlight {
+      border-color: #93c5fd;
+      background: #f8fbff;
+    }
+
+    .step-header {
+      padding: 12px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .step-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .step-box.highlight .step-num {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .step-name {
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .badge.ok {
+      background: var(--success-soft);
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+
+    .badge.warn {
+      background: var(--warning-soft);
+      border-color: #fde68a;
+      color: #92400e;
+    }
+
+    .preview-stage {
+      position: relative;
+      height: 360px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #e9eef5;
+      background-image:
+        linear-gradient(45deg, #dfe6ef 25%, transparent 25%),
+        linear-gradient(-45deg, #dfe6ef 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #dfe6ef 75%),
+        linear-gradient(-45deg, transparent 75%, #dfe6ef 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    .preview-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 6px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+      background: #fff;
+    }
+
+    .step-footer {
+      padding: 10px 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.79rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    /* OCR Panel */
+    .ocr-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .select-input {
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .ocr-textarea {
+      width: 100%;
+      min-height: 220px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .ocr-textarea:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .ocr-meta {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    /* Loading Overlay */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .loading-overlay.show {
+      display: flex;
+    }
+
+    .loading-box {
+      background: var(--surface);
+      padding: 22px 28px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-weight: 600;
+    }
+
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border: 3px solid #dbeafe;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Interactive 4-Corner Crop Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 960px;
+      max-height: 94vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
+    }
+
+    .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .modal-head p {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .modal-body {
+      padding: 16px;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      flex: 1;
+    }
+
+    #cropCanvas {
+      max-width: 100%;
+      max-height: 68vh;
+      touch-action: none;
+      cursor: crosshair;
+      border-radius: 6px;
+    }
+
+    .modal-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--surface);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3" />
+            <rect x="7" y="7" width="10" height="10" rx="1.5" />
+            <path d="M9.5 11h5M9.5 14h3.5" />
+          </svg>
+        </div>
+        <div>
+          <h1>DocuScan</h1>
+          <p>Restorasi, Transformasi Perspektif &amp; OCR Dokumen Fisik</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnNewUpload" class="btn hidden" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Unggah Dokumen Baru
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Global Alert -->
+    <div id="alertBox" class="alert alert-error" role="alert">
+      <span id="alertText"></span>
+      <button id="alertClose" class="alert-close" type="button" aria-label="Tutup">&times;</button>
+    </div>
+
+    <!-- Upload Section -->
+    <section id="uploadSection" class="upload-card">
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Unggah foto dokumen">
+        <div class="dropzone-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <path d="M12 18v-6"/>
+            <path d="m9 15 3-3 3 3"/>
+          </svg>
+        </div>
+        <h2>Impor Foto Dokumen Fisik</h2>
+        <p>Seret &amp; lepas file foto di sini, atau klik untuk memilih gambar (JPG / PNG, maks. 20 MB)</p>
+        <button id="btnBrowse" class="btn btn-primary" type="button">Pilih Foto Dokumen</button>
+        <input id="fileInput" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden />
+      </div>
+
+      <div class="upload-tips">
+        <div class="tip-item">
+          <strong>1. Kontras Latar Belakang</strong>
+          Letakkan kertas di atas meja agak gelap agar deteksi tepi Canny bekerja optimal.
+        </div>
+        <div class="tip-item">
+          <strong>2. Pencahayaan Merata</strong>
+          Algoritma restorasi otomatis mengurangi bayangan, tetapi cahaya cukup tetap terbaik.
+        </div>
+        <div class="tip-item">
+          <strong>3. Pemrosesan Lokal Aman</strong>
+          Diproses langsung di memori (localhost) tanpa database eksternal.
+        </div>
+      </div>
+    </section>
+
+    <!-- Dashboard Result Section -->
+    <section id="workspaceSection" class="workspace">
+      <!-- Toolbar Kontrol Mode Warna, Editor, & Unduh -->
+      <div class="control-panel">
+        <div class="control-group">
+          <span class="control-label">Mode Warna Hasil Scan</span>
+          <div class="segmented" id="colorModeGroup">
+            <button class="mode-btn" data-mode="bw" type="button">Hitam Putih (Otsu)</button>
+            <button class="mode-btn" data-mode="grayscale" type="button">Grayscale</button>
+            <button class="mode-btn active" data-mode="enhanced" type="button">Warna Asli (Enhanced)</button>
+            <button class="mode-btn" data-mode="original" type="button">Dokumen Asli</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Editor Geometri &amp; Ekspor</span>
+          <div class="btn-row">
+            <button id="btnRotateLeft" class="btn btn-sm" type="button" title="Putar 90° berlawanan jarum jam">
+              &#8634; Putar Kiri 90°
+            </button>
+            <button id="btnRotateRight" class="btn btn-sm" type="button" title="Putar 90° searah jarum jam">
+              &#8635; Putar Kanan 90°
+            </button>
+            <button id="btnOpenCrop" class="btn btn-sm" type="button" title="Sesuaikan 4 titik sudut dokumen">
+              &#9986; Sesuaikan Sudut / Crop
+            </button>
+            <button id="btnDownloadPng" class="btn btn-sm btn-success" type="button">
+              &#8681; Unduh PNG
+            </button>
+            <button id="btnDownloadJpg" class="btn btn-sm btn-primary" type="button">
+              &#8681; Unduh JPG
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pratinjau Step-by-Step (Satu Bagian Dashboard Grid) -->
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Pratinjau Proses Step-by-Step</h2>
+            <p class="section-sub">Visualisasi alur pengolahan citra dari foto mentah hingga dokumen terdigitalisasi</p>
+          </div>
+          <span id="fileInfoBadge" class="badge">Dokumen aktif</span>
+        </div>
+
+        <div class="steps-grid">
+          <!-- Tahap 1 -->
+          <article class="step-box">
+            <div class="step-header">
+              <div class="step-title-wrap">
+                <span class="step-num">1</span>
+                <span class="step-name">Foto Asli (Original)</span>
+              </div>
+              <span id="origDimBadge" class="badge">-</span>
+            </div>
+            <div class="preview-stage">
+              <img id="imgOriginal" alt="Pratinjau Foto Asli" />
+            </div>
+            <div class="step-footer">
+              <span>Citra input terkalibrasi EXIF</span>
+              <button id="btnCardCrop" class="btn btn-sm" type="button">Atur Sudut</button>
+            </div>
+          </article>
+
+          <!-- Tahap 2 -->
+          <article class="step-box">
+            <div class="step-header">
+              <div class="step-title-wrap">
+                <span class="step-num">2</span>
+                <span class="step-name">Deteksi Tepi &amp; Kontur</span>
+              </div>
+              <span id="contourBadge" class="badge ok">Otomatis</span>
+            </div>
+            <div class="preview-stage">
+              <img id="imgEdge" alt="Hasil Deteksi Tepi Canny dan Kontur Dokumen" />
+            </div>
+            <div class="step-footer">
+              <span>Canny Edge + 4-Titik Kontur (TL, TR, BR, BL)</span>
+              <button id="btnResetCorners" class="btn btn-sm" type="button">Reset Otomatis</button>
+            </div>
+          </article>
+
+          <!-- Tahap 3 -->
+          <article class="step-box highlight">
+            <div class="step-header">
+              <div class="step-title-wrap">
+                <span class="step-num">3</span>
+                <span class="step-name">Transformasi Perspektif &amp; Restorasi</span>
+              </div>
+              <span id="resultDimBadge" class="badge ok">-</span>
+            </div>
+            <div class="preview-stage">
+              <img id="imgResult" alt="Hasil Transformasi Perspektif dan Restorasi Dokumen" />
+            </div>
+            <div class="step-footer">
+              <span id="resultMetaText">Mode: Warna Asli (Enhanced) • Rotasi: 0°</span>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Panel Ekstraksi Teks OCR -->
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Ekstraksi Teks Otomatis (Tesseract-OCR)</h2>
+            <p class="section-sub">Pilih bahasa dokumen lalu ekstrak teks dari hasil scan untuk disalin atau diunduh (.txt)</p>
+          </div>
+
+          <div class="ocr-controls">
+            <select id="ocrLangSelect" class="select-input" aria-label="Pilih bahasa OCR">
+              <option value="eng" selected>Ekstrak</option>
+            </select>
+            <button id="btnRunOcr" class="btn btn-primary" type="button">
+              Ekstrak Teks (OCR)
+            </button>
+            <button id="btnCopyOcr" class="btn" type="button" disabled>
+              Salin Teks
+            </button>
+            <button id="btnDownloadTxt" class="btn btn-success" type="button" disabled>
+              &#8681; Unduh .TXT
+            </button>
+          </div>
+        </div>
+
+        <textarea
+          id="ocrOutput"
+          class="ocr-textarea"
+          placeholder="Klik tombol 'Ekstrak Teks (OCR)' untuk membaca isi teks dari dokumen hasil scan..."
+        ></textarea>
+
+        <div class="ocr-meta">
+          <span id="ocrStats">Belum ada teks diekstrak.</span>
+          <span>File ekspor tersimpan otomatis di folder lokal <code>output/</code></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Crop Sudut Interaktif -->
+  <div id="cropModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cropModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 id="cropModalTitle">Penyesuaian Titik Sudut Dokumen</h3>
+          <p>Seret keempat titik sudut (TL, TR, BR, BL) tepat ke sudut kertas dokumen.</p>
+        </div>
+        <button id="btnCloseCrop" class="btn btn-sm" type="button">&times; Tutup</button>
+      </div>
+      <div class="modal-body">
+        <canvas id="cropCanvas"></canvas>
+      </div>
+      <div class="modal-foot">
+        <button id="btnModalAutoDetect" class="btn" type="button">Gunakan Kontur Otomatis</button>
+        <div class="btn-row">
+          <button id="btnCancelCrop" class="btn" type="button">Batal</button>
+          <button id="btnApplyCrop" class="btn btn-primary" type="button">Terapkan Crop Perspektif</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="loading-overlay" aria-live="polite">
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <span id="loadingText">Memproses dokumen...</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        sessionId: null,
+        filename: "",
+        sourceWidth: 0,
+        sourceHeight: 0,
+        corners: [],
+        autoCorners: [],
+        rotation: 0,
+        colorMode: "enhanced",
+        originalDataUrl: "",
+      };
+
+      const COLOR_LABELS = {
+        bw: "Hitam Putih (Otsu)",
+        grayscale: "Grayscale",
+        enhanced: "Warna Asli (Enhanced)",
+        original: "Dokumen Asli",
+      };
+
+      // Elements
+      const alertBox = document.getElementById("alertBox");
+      const alertText = document.getElementById("alertText");
+      const alertClose = document.getElementById("alertClose");
+      const uploadSection = document.getElementById("uploadSection");
+      const workspaceSection = document.getElementById("workspaceSection");
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("fileInput");
+      const btnBrowse = document.getElementById("btnBrowse");
+      const btnNewUpload = document.getElementById("btnNewUpload");
+      const loadingOverlay = document.getElementById("loadingOverlay");
+      const loadingText = document.getElementById("loadingText");
+
+      const imgOriginal = document.getElementById("imgOriginal");
+      const imgEdge = document.getElementById("imgEdge");
+      const imgResult = document.getElementById("imgResult");
+      const origDimBadge = document.getElementById("origDimBadge");
+      const contourBadge = document.getElementById("contourBadge");
+      const resultDimBadge = document.getElementById("resultDimBadge");
+      const resultMetaText = document.getElementById("resultMetaText");
+      const fileInfoBadge = document.getElementById("fileInfoBadge");
+
+      const colorModeGroup = document.getElementById("colorModeGroup");
+      const btnRotateLeft = document.getElementById("btnRotateLeft");
+      const btnRotateRight = document.getElementById("btnRotateRight");
+      const btnOpenCrop = document.getElementById("btnOpenCrop");
+      const btnCardCrop = document.getElementById("btnCardCrop");
+      const btnResetCorners = document.getElementById("btnResetCorners");
+      const btnDownloadPng = document.getElementById("btnDownloadPng");
+      const btnDownloadJpg = document.getElementById("btnDownloadJpg");
+
+      const ocrLangSelect = document.getElementById("ocrLangSelect");
+      const btnRunOcr = document.getElementById("btnRunOcr");
+      const btnCopyOcr = document.getElementById("btnCopyOcr");
+      const btnDownloadTxt = document.getElementById("btnDownloadTxt");
+      const ocrOutput = document.getElementById("ocrOutput");
+      const ocrStats = document.getElementById("ocrStats");
+
+      // Crop Modal Elements
+      const cropModal = document.getElementById("cropModal");
+      const cropCanvas = document.getElementById("cropCanvas");
+      const ctx = cropCanvas.getContext("2d");
+      const btnCloseCrop = document.getElementById("btnCloseCrop");
+      const btnCancelCrop = document.getElementById("btnCancelCrop");
+      const btnApplyCrop = document.getElementById("btnApplyCrop");
+      const btnModalAutoDetect = document.getElementById("btnModalAutoDetect");
+
+      let modalImage = new Image();
+      let draftCorners = [];
+      let draggingIdx = -1;
+      let canvasScale = 1;
+
+      function showAlert(message, type = "error") {
+        alertText.textContent = message;
+        alertBox.className = `alert show ${type === "info" ? "alert-info" : "alert-error"}`;
+      }
+
+      function hideAlert() {
+        alertBox.className = "alert";
+      }
+
+      function setLoading(active, message = "Memproses dokumen...") {
+        loadingText.textContent = message;
+        loadingOverlay.classList.toggle("show", active);
+      }
+
+      alertClose.addEventListener("click", hideAlert);
+
+      // Upload & Drag-Drop Handlers
+      btnBrowse.addEventListener("click", (e) => {
+        e.stopPropagation();
+        fileInput.click();
+      });
+
+      dropzone.addEventListener("click", () => fileInput.click());
+      dropzone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+
+      dropzone.addEventListener("dragleave", () => {
+        dropzone.classList.remove("dragover");
+      });
+
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          uploadDocument(e.dataTransfer.files[0]);
+        }
+      });
+
+      fileInput.addEventListener("change", () => {
+        if (fileInput.files && fileInput.files[0]) {
+          uploadDocument(fileInput.files[0]);
+          fileInput.value = "";
+        }
+      });
+
+      btnNewUpload.addEventListener("click", () => {
+        hideAlert();
+        workspaceSection.classList.remove("active");
+        uploadSection.classList.remove("hidden");
+        btnNewUpload.classList.add("hidden");
+      });
+
+      async function uploadDocument(file) {
+        hideAlert();
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("color_mode", state.colorMode);
+
+        setLoading(true, "Mendeteksi tepi & merestorasi dokumen...");
+        try {
+          const res = await fetch("/api/process", {
+            method: "POST",
+            body: formData,
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.error || "Gagal memproses dokumen.");
+          }
+
+          state.sessionId = data.session_id;
+          state.filename = data.filename;
+          state.sourceWidth = data.source_width;
+          state.sourceHeight = data.source_height;
+          state.corners = data.corners;
+          state.autoCorners = data.auto_corners;
+          state.rotation = data.rotation;
+          state.colorMode = data.color_mode;
+          state.originalDataUrl = data.original_preview;
+
+          imgOriginal.src = data.original_preview;
+          imgEdge.src = data.edge_preview;
+          imgResult.src = data.result_preview;
+
+          origDimBadge.textContent = `${data.source_width} × ${data.source_height} px`;
+          resultDimBadge.textContent = `${data.result_width} × ${data.result_height} px`;
+          fileInfoBadge.textContent = `File: ${data.filename}`;
+
+          if (data.contour_found) {
+            contourBadge.textContent = "Kontur Terdeteksi";
+            contourBadge.className = "badge ok";
+          } else {
+            contourBadge.textContent = "Kontur Fallback (Sesuaikan Sudut)";
+            contourBadge.className = "badge warn";
+          }
+
+          updateModeButtons();
+          updateResultMeta();
+
+          // Reset OCR panel
+          ocrOutput.value = "";
+          ocrStats.textContent = "Siap mengekstrak teks dari hasil scan.";
+          btnCopyOcr.disabled = true;
+          btnDownloadTxt.disabled = true;
+
+          uploadSection.classList.add("hidden");
+          workspaceSection.classList.add("active");
+          btnNewUpload.classList.remove("hidden");
+        } catch (err) {
+          showAlert(err.message);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function updateModeButtons() {
+        const buttons = colorModeGroup.querySelectorAll(".mode-btn");
+        buttons.forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.mode === state.colorMode);
+        });
+      }
+
+      function updateResultMeta() {
+        const label = COLOR_LABELS[state.colorMode] || state.colorMode;
+        resultMetaText.textContent = `Mode: ${label} • Rotasi: ${state.rotation}°`;
+      }
+
+      async function sendUpdate(payload, loadingMsg = "Memperbarui hasil...") {
+        if (!state.sessionId) return;
+        hideAlert();
+        setLoading(true, loadingMsg);
+        try {
+          const res = await fetch("/api/update", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              session_id: state.sessionId,
+              ...payload,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.error || "Gagal memperbarui dokumen.");
+          }
+
+          state.corners = data.corners;
+          state.rotation = data.rotation;
+          state.colorMode = data.color_mode;
+
+          imgResult.src = data.result_preview;
+          resultDimBadge.textContent = `${data.result_width} × ${data.result_height} px`;
+          if (data.edge_preview) {
+            imgEdge.src = data.edge_preview;
+            if (data.manual_crop) {
+              contourBadge.textContent = "Sudut Disesuaikan";
+              contourBadge.className = "badge ok";
+            } else if (data.contour_found) {
+              contourBadge.textContent = "Kontur Terdeteksi";
+              contourBadge.className = "badge ok";
+            } else {
+              contourBadge.textContent = "Kontur Fallback (Sesuaikan Sudut)";
+              contourBadge.className = "badge warn";
+            }
+          }
+
+          updateModeButtons();
+          updateResultMeta();
+        } catch (err) {
+          showAlert(err.message);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      // Color mode selector
+      colorModeGroup.addEventListener("click", (e) => {
+        const btn = e.target.closest(".mode-btn");
+        if (!btn) return;
+        const mode = btn.dataset.mode;
+        if (mode && mode !== state.colorMode) {
+          sendUpdate({ color_mode: mode }, "Menerapkan filter warna...");
+        }
+      });
+
+      // Rotation buttons
+      btnRotateLeft.addEventListener("click", () => {
+        sendUpdate({ rotate_delta: -90 }, "Memutar dokumen -90°...");
+      });
+
+      btnRotateRight.addEventListener("click", () => {
+        sendUpdate({ rotate_delta: 90 }, "Memutar dokumen +90°...");
+      });
+
+      btnResetCorners.addEventListener("click", () => {
+        sendUpdate({ reset_corners: true }, "Mengembalikan kontur otomatis...");
+      });
+
+      // Download image buttons
+      function triggerImageDownload(format) {
+        if (!state.sessionId) return;
+        window.location.href = `/api/download/image/${state.sessionId}?format=${format}`;
+      }
+
+      btnDownloadPng.addEventListener("click", () => triggerImageDownload("png"));
+      btnDownloadJpg.addEventListener("click", () => triggerImageDownload("jpg"));
+
+      // =======================================================================
+      // Interactive 4-Corner Crop Editor (Canvas)
+      // =======================================================================
+      function openCropModal() {
+        if (!state.sessionId || !state.originalDataUrl) return;
+        draftCorners = state.corners.map((pt) => [pt[0], pt[1]]);
+        modalImage = new Image();
+        modalImage.onload = () => {
+          const maxW = Math.min(880, window.innerWidth - 72);
+          const maxH = Math.min(560, Math.round(window.innerHeight * 0.65));
+          canvasScale = Math.min(maxW / modalImage.width, maxH / modalImage.height, 1);
+
+          cropCanvas.width = Math.round(modalImage.width * canvasScale);
+          cropCanvas.height = Math.round(modalImage.height * canvasScale);
+          drawCropCanvas();
+          cropModal.classList.add("open");
+        };
+        modalImage.src = state.originalDataUrl;
+      }
+
+      function closeCropModal() {
+        draggingIdx = -1;
+        cropModal.classList.remove("open");
+      }
+
+      function drawCropCanvas() {
+        const cw = cropCanvas.width;
+        const ch = cropCanvas.height;
+        ctx.clearRect(0, 0, cw, ch);
+        ctx.drawImage(modalImage, 0, 0, cw, ch);
+
+        const scaledPts = draftCorners.map(([x, y]) => [x * canvasScale, y * canvasScale]);
+
+        // Gelapkan area di luar poligon dokumen
+        ctx.save();
+        ctx.fillStyle = "rgba(15, 23, 42, 0.52)";
+        ctx.beginPath();
+        ctx.rect(0, 0, cw, ch);
+        ctx.moveTo(scaledPts[0][0], scaledPts[0][1]);
+        for (let i = 1; i < 4; i++) {
+          ctx.lineTo(scaledPts[i][0], scaledPts[i][1]);
+        }
+        ctx.closePath();
+        ctx.fill("evenodd");
+        ctx.restore();
+
+        // Garis tepi kontur
+        ctx.save();
+        ctx.strokeStyle = "#22c55e";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(scaledPts[0][0], scaledPts[0][1]);
+        for (let i = 1; i < 4; i++) {
+          ctx.lineTo(scaledPts[i][0], scaledPts[i][1]);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+
+        // Titik sudut draggable
+        const labels = ["TL", "TR", "BR", "BL"];
+        scaledPts.forEach(([x, y], idx) => {
+          const isActive = idx === draggingIdx;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(x, y, isActive ? 13 : 10, 0, Math.PI * 2);
+          ctx.fillStyle = isActive ? "#2563eb" : "#22c55e";
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+
+          ctx.font = "bold 11px sans-serif";
+          ctx.fillStyle = "#ffffff";
+          ctx.strokeStyle = "rgba(15,23,42,0.85)";
+          ctx.lineWidth = 3;
+          const lx = Math.min(cw - 24, Math.max(6, x + 13));
+          const ly = Math.max(16, y - 10);
+          ctx.strokeText(labels[idx], lx, ly);
+          ctx.fillText(labels[idx], lx, ly);
+          ctx.restore();
+        });
+      }
+
+      function getCanvasPoint(evt) {
+        const rect = cropCanvas.getBoundingClientRect();
+        const scaleX = cropCanvas.width / rect.width;
+        const scaleY = cropCanvas.height / rect.height;
+        return [
+          (evt.clientX - rect.left) * scaleX,
+          (evt.clientY - rect.top) * scaleY,
+        ];
+      }
+
+      cropCanvas.addEventListener("pointerdown", (e) => {
+        const [cx, cy] = getCanvasPoint(e);
+        let closest = -1;
+        let minDist = 26;
+        draftCorners.forEach(([x, y], idx) => {
+          const dx = x * canvasScale - cx;
+          const dy = y * canvasScale - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist < minDist) {
+            minDist = dist;
+            closest = idx;
+          }
+        });
+        if (closest !== -1) {
+          draggingIdx = closest;
+          cropCanvas.setPointerCapture(e.pointerId);
+          drawCropCanvas();
+        }
+      });
+
+      cropCanvas.addEventListener("pointermove", (e) => {
+        if (draggingIdx === -1) return;
+        const [cx, cy] = getCanvasPoint(e);
+        const clampedX = Math.max(0, Math.min(cropCanvas.width, cx));
+        const clampedY = Math.max(0, Math.min(cropCanvas.height, cy));
+        draftCorners[draggingIdx] = [clampedX / canvasScale, clampedY / canvasScale];
+        drawCropCanvas();
+      });
+
+      cropCanvas.addEventListener("pointerup", (e) => {
+        if (draggingIdx !== -1) {
+          draggingIdx = -1;
+          cropCanvas.releasePointerCapture(e.pointerId);
+          drawCropCanvas();
+        }
+      });
+
+      btnOpenCrop.addEventListener("click", openCropModal);
+      btnCardCrop.addEventListener("click", openCropModal);
+      btnCloseCrop.addEventListener("click", closeCropModal);
+      btnCancelCrop.addEventListener("click", closeCropModal);
+
+      btnModalAutoDetect.addEventListener("click", () => {
+        draftCorners = state.autoCorners.map((pt) => [pt[0], pt[1]]);
+        drawCropCanvas();
+      });
+
+      btnApplyCrop.addEventListener("click", () => {
+        const updated = draftCorners.map((pt) => [pt[0], pt[1]]);
+        closeCropModal();
+        sendUpdate({ corners: updated }, "Menerapkan crop perspektif...");
+      });
+
+      // =======================================================================
+      // OCR Execution & Text Export
+      // =======================================================================
+      function refreshOcrButtons() {
+        const hasText = ocrOutput.value.trim().length > 0;
+        btnCopyOcr.disabled = !hasText;
+        btnDownloadTxt.disabled = !hasText;
+      }
+
+      ocrOutput.addEventListener("input", refreshOcrButtons);
+
+      btnRunOcr.addEventListener("click", async () => {
+        if (!state.sessionId) return;
+        hideAlert();
+        const lang = ocrLangSelect.value;
+        setLoading(true, `Menjalankan Tesseract-OCR (${lang})...`);
+        try {
+          const res = await fetch("/api/ocr", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              session_id: state.sessionId,
+              lang,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.error || "Gagal menjalankan OCR.");
+          }
+
+          ocrOutput.value = data.text || "";
+          ocrStats.textContent = data.text
+            ? `Bahasa: ${data.lang} • ${data.word_count} kata • ${data.char_count} karakter • Waktu: ${data.elapsed_seconds} detik`
+            : `OCR selesai (${data.elapsed_seconds} detik), tidak ada teks terbaca pada dokumen.`;
+          refreshOcrButtons();
+        } catch (err) {
+          showAlert(err.message);
+        } finally {
+          setLoading(false);
+        }
+      });
+
+      btnCopyOcr.addEventListener("click", async () => {
+        const text = ocrOutput.value;
+        if (!text.trim()) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          const prev = btnCopyOcr.textContent;
+          btnCopyOcr.textContent = "Tersalin!";
+          setTimeout(() => {
+            btnCopyOcr.textContent = prev;
+          }, 1500);
+        } catch {
+          ocrOutput.select();
+          document.execCommand("copy");
+        }
+      });
+
+      btnDownloadTxt.addEventListener("click", async () => {
+        const text = ocrOutput.value;
+        if (!text.trim()) return;
+        hideAlert();
+        try {
+          const res = await fetch("/api/download/text", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              session_id: state.sessionId,
+              lang: ocrLangSelect.value,
+              text,
+            }),
+          });
+          if (!res.ok) {
+            const errData = await res.json();
+            throw new Error(errData.error || "Gagal mengunduh file teks.");
+          }
+          const blob = await res.blob();
+          const disposition = res.headers.get("Content-Disposition") || "";
+          const match = disposition.match(/filename="?([^"]+)"?/i);
+          const filename = match ? match[1] : "hasil_ocr.txt";
+
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          URL.revokeObjectURL(url);
+        } catch (err) {
+          showAlert(err.message);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
